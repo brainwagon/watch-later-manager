@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch Later Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <div class="p-head">
+      <div class="p-mark">🕒</div>
+      <div>
+        <div class="p-title">Watch Later</div>
+        <div class="p-sub">youtube.com · Watch Later</div>
+      </div>
+    </div>
+    <div class="divide"></div>
+
+    <!-- Precondition: not on a Watch Later page -->
+    <div class="p-body" id="precondition" hidden>
+      <p class="empty">Open your <b>Watch Later</b> list first, then reopen this popup.</p>
+      <a class="btn btn-primary" id="open-wl" href="https://www.youtube.com/playlist?list=WL" target="_blank" rel="noopener">Open Watch Later</a>
+    </div>
+
+    <!-- Variant B — Count-first -->
+    <div class="p-body" id="controls" hidden>
+      <div class="tiles">
+        <div class="tile">
+          <div class="k">In list</div>
+          <div class="v tabnum" id="stat-total">—</div>
+        </div>
+        <div class="tile hot">
+          <div class="k">Watched ≥ <span id="stat-th">90</span>%</div>
+          <div class="v tabnum" id="stat-watched">—</div>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Threshold · <span id="th-label">90</span>%</span>
+        <input type="range" id="threshold" min="50" max="100" value="90">
+      </label>
+
+      <button class="btn btn-primary" id="act-watched">
+        <span id="watched-label">Remove watched</span>
+      </button>
+
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" id="act-export">Export CSV</button>
+        <button class="btn btn-ghost btn-sm" id="act-import">Import CSV</button>
+        <button class="btn btn-sm btn-danger-text" id="act-all">Remove all…</button>
+      </div>
+
+      <div class="prog" id="prog" hidden><i></i></div>
+      <div class="status" id="status"><span class="dot"></span><span id="status-txt">Ready</span></div>
+    </div>
+
+    <div class="foot">
+      <span id="foot-count"></span>
+      <span class="ver">v1.0.0</span>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+  <script src="popup.js"></script>
+</body>
+</html>

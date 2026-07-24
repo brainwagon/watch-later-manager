@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Wristwatch. Brand red so it reads on both light and dark toolbars. -->
+  <defs>
+    <style>
+      .red  { fill: #E0223A; }
+      .dial { fill: #FFF3F4; }
+      .hand { stroke: #E0223A; stroke-width: 6; stroke-linecap: round; fill: none; }
+    </style>
+  </defs>
+
+  <!-- straps -->
+  <rect class="red" x="48" y="4"  width="32" height="42" rx="9"/>
+  <rect class="red" x="48" y="82" width="32" height="42" rx="9"/>
+
+  <!-- crown -->
+  <rect class="red" x="96" y="55" width="12" height="18" rx="5"/>
+
+  <!-- case + dial -->
+  <circle class="red"  cx="64" cy="64" r="38"/>
+  <circle class="dial" cx="64" cy="64" r="28"/>
+
+  <!-- hands (roughly 10:10) -->
+  <path class="hand" d="M64 64 L64 46"/>
+  <path class="hand" d="M64 64 L78 70"/>
+  <circle class="red" cx="64" cy="64" r="4.5"/>
+</svg>

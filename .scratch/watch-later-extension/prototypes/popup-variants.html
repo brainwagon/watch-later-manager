@@ -1,0 +1,412 @@
+<title>Watch Later Manager — popup prototypes</title>
+<!--
+  THROWAWAY UI PROTOTYPE — Watch Later Manager Chrome extension popup.
+  Three structurally different popups on one page, switchable via ?variant=A|B|C
+  and the floating bar (or ← / → keys). Fake data (318 videos, real watch %),
+  fake engine (simulated bulk runs). Not production code. Ticket #05.
+-->
+<style>
+  :root {
+    --backdrop:#E9E9EC; --chrome:#F5F5F7; --chrome-line:#DEDEE3;
+    --popup-bg:#FFFFFF; --popup-border:#E2E2E6; --popup-shadow:rgba(20,22,28,.18);
+    --ink:#17181C; --muted:#6B6E76; --faint:#9A9CA3; --line:#ECECEF;
+    --field-bg:#F4F4F6; --field-line:#E0E0E5;
+    --accent:#E0223A; --accent-ink:#FFFFFF; --danger:#C81E2E; --danger-soft:#FBEAEC;
+    --track:#EAEAEE; --good:#1F9D57;
+    --sw-bg:#17181C; --sw-ink:#F5F5F7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --backdrop:#0E0F12; --chrome:#191A1F; --chrome-line:#2A2C34;
+      --popup-bg:#1E1F25; --popup-border:#2C2E36; --popup-shadow:rgba(0,0,0,.5);
+      --ink:#F1F1F3; --muted:#9DA0A8; --faint:#71747C; --line:#2A2C34;
+      --field-bg:#26272E; --field-line:#33353E;
+      --accent:#FF3B54; --accent-ink:#15161A; --danger:#FF5566; --danger-soft:#3A1D22;
+      --track:#2A2C34; --good:#43C97D;
+      --sw-bg:#F1F1F3; --sw-ink:#15161A;
+    }
+  }
+  :root[data-theme="light"] {
+    --backdrop:#E9E9EC; --chrome:#F5F5F7; --chrome-line:#DEDEE3;
+    --popup-bg:#FFFFFF; --popup-border:#E2E2E6; --popup-shadow:rgba(20,22,28,.18);
+    --ink:#17181C; --muted:#6B6E76; --faint:#9A9CA3; --line:#ECECEF;
+    --field-bg:#F4F4F6; --field-line:#E0E0E5;
+    --accent:#E0223A; --accent-ink:#FFFFFF; --danger:#C81E2E; --danger-soft:#FBEAEC;
+    --track:#EAEAEE; --good:#1F9D57; --sw-bg:#17181C; --sw-ink:#F5F5F7;
+  }
+  :root[data-theme="dark"] {
+    --backdrop:#0E0F12; --chrome:#191A1F; --chrome-line:#2A2C34;
+    --popup-bg:#1E1F25; --popup-border:#2C2E36; --popup-shadow:rgba(0,0,0,.5);
+    --ink:#F1F1F3; --muted:#9DA0A8; --faint:#71747C; --line:#2A2C34;
+    --field-bg:#26272E; --field-line:#33353E;
+    --accent:#FF3B54; --accent-ink:#15161A; --danger:#FF5566; --danger-soft:#3A1D22;
+    --track:#2A2C34; --good:#43C97D; --sw-bg:#F1F1F3; --sw-ink:#15161A;
+  }
+
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; background:var(--backdrop); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column; align-items:center;
+    padding:28px 16px 120px;
+  }
+  .tabnum { font-variant-numeric:tabular-nums; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+
+  /* page intro */
+  .intro { max-width:520px; text-align:center; margin-bottom:26px; }
+  .intro h1 { font-size:15px; font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
+  .intro p { font-size:13px; line-height:1.5; color:var(--muted); margin:0; }
+  .intro code { font-family:ui-monospace,monospace; background:var(--field-bg); padding:1px 5px; border-radius:5px; font-size:12px; }
+
+  /* browser toolbar mock */
+  .browser { width:420px; max-width:100%; position:relative; }
+  .toolbar {
+    height:44px; background:var(--chrome); border:1px solid var(--chrome-line);
+    border-radius:12px 12px 0 0; display:flex; align-items:center; gap:10px; padding:0 12px;
+  }
+  .dots { display:flex; gap:6px; }
+  .dots i { width:11px; height:11px; border-radius:50%; display:block; background:var(--field-line); }
+  .omni {
+    flex:1; height:26px; background:var(--popup-bg); border:1px solid var(--chrome-line);
+    border-radius:13px; display:flex; align-items:center; padding:0 12px;
+    font-size:11px; color:var(--faint); font-family:ui-monospace,monospace; overflow:hidden; white-space:nowrap;
+  }
+  .ext-btn {
+    width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+    background:var(--accent); color:var(--accent-ink); font-size:15px; position:relative;
+    box-shadow:0 0 0 2px var(--popup-bg), 0 0 0 3px var(--accent);
+  }
+  .viewport {
+    background:var(--popup-bg); border:1px solid var(--chrome-line);
+    border-top:none; border-radius:0 0 12px 12px; height:150px; overflow:hidden; opacity:.6;
+  }
+  .viewport .ghost-row { height:18px; margin:14px 16px; border-radius:5px;
+    background:linear-gradient(90deg,var(--field-bg),transparent); opacity:.7; }
+  .viewport .ghost-row:nth-child(2){ width:70%; } .viewport .ghost-row:nth-child(3){ width:82%; }
+  .viewport .ghost-row:nth-child(4){ width:60%; }
+
+  /* popup anchor — floats under the extension icon, over the page */
+  .anchor { position:absolute; top:50px; right:6px; z-index:5; display:flex; justify-content:flex-end; }
+  .caret { position:absolute; top:-7px; right:14px; width:14px; height:14px; background:var(--popup-bg);
+    border-left:1px solid var(--popup-border); border-top:1px solid var(--popup-border);
+    transform:rotate(45deg); border-radius:3px 0 0 0; z-index:2; }
+
+  /* the popup */
+  .popup {
+    width:320px; background:var(--popup-bg); border:1px solid var(--popup-border);
+    border-radius:12px; box-shadow:0 18px 44px -12px var(--popup-shadow); margin-top:9px;
+    overflow:hidden; position:relative;
+  }
+  .p-head { display:flex; align-items:center; gap:10px; padding:14px 14px 12px; }
+  .p-mark { width:26px; height:26px; border-radius:7px; background:var(--accent); color:var(--accent-ink);
+    display:grid; place-items:center; font-size:14px; flex:none; }
+  .p-title { font-size:13.5px; font-weight:650; line-height:1.1; }
+  .p-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+  .p-body { padding:0 14px 14px; display:flex; flex-direction:column; gap:12px; }
+  .divide { height:1px; background:var(--line); }
+
+  label.field { display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--muted); }
+  .field-label { text-transform:uppercase; letter-spacing:.06em; font-weight:600; font-size:10px; }
+  .thresh-row { display:flex; align-items:center; gap:8px; }
+  input[type=number], input[type=text] {
+    width:100%; height:32px; border:1px solid var(--field-line); background:var(--field-bg);
+    border-radius:8px; padding:0 10px; color:var(--ink); font:inherit; font-size:13px;
+  }
+  input[type=number]{ width:64px; text-align:center; }
+  input:focus-visible, .btn:focus-visible, .seg button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .unit { font-size:12px; color:var(--muted); }
+  input[type=range]{ width:100%; accent-color:var(--accent); }
+
+  .btn { height:36px; border-radius:8px; border:1px solid transparent; font:inherit; font-weight:600;
+    font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+    width:100%; transition:filter .12s, background .12s; color:var(--ink); background:var(--field-bg); }
+  .btn:hover { filter:brightness(.97); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .btn-ghost { background:var(--field-bg); }
+  .btn-danger { background:transparent; border-color:var(--danger); color:var(--danger); }
+  .btn-danger-solid { background:var(--danger); border-color:var(--danger); color:#fff; }
+  .btn-link { background:none; border:none; color:var(--muted); font-weight:600; font-size:12px;
+    cursor:pointer; padding:4px; text-decoration:underline; text-underline-offset:2px; }
+  .btn-link.danger { color:var(--danger); }
+  .btn .cnt { font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; opacity:.9; }
+  .btn-sm { height:30px; font-size:12px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+
+  /* stat tiles (variant B) */
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--field-bg); border:1px solid var(--field-line); border-radius:10px; padding:11px 12px; }
+  .tile .k { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
+  .tile .v { font-size:24px; font-weight:680; margin-top:4px; line-height:1; }
+  .tile.hot .v { color:var(--accent); }
+  .tile .v small { font-size:11px; color:var(--faint); font-weight:500; }
+
+  /* segmented control (variant C) */
+  .seg { display:flex; background:var(--field-bg); border:1px solid var(--field-line); border-radius:9px; padding:3px; gap:2px; }
+  .seg button { flex:1; height:28px; border:none; background:none; color:var(--muted); font:inherit;
+    font-size:12px; font-weight:600; border-radius:6px; cursor:pointer; }
+  .seg button[aria-selected=true]{ background:var(--popup-bg); color:var(--ink); box-shadow:0 1px 3px var(--popup-shadow); }
+  .task-note { font-size:11.5px; line-height:1.5; color:var(--muted); }
+  .task-note b { color:var(--ink); font-weight:600; }
+  .csv-prev { font-family:ui-monospace,monospace; font-size:10.5px; background:var(--field-bg);
+    border:1px solid var(--field-line); border-radius:8px; padding:8px 10px; color:var(--muted);
+    white-space:pre; overflow-x:auto; line-height:1.5; }
+  .danger-box { background:var(--danger-soft); border:1px solid transparent; border-radius:8px; padding:10px 11px; }
+
+  /* confirm strip (variant A) */
+  .confirm { background:var(--danger-soft); border-radius:8px; padding:10px 11px; display:flex;
+    flex-direction:column; gap:9px; }
+  .confirm p { margin:0; font-size:12px; line-height:1.45; color:var(--ink); }
+  .confirm p b { color:var(--danger); }
+
+  /* overlay confirm (variant B) */
+  .overlay { position:absolute; inset:0; background:color-mix(in srgb,var(--popup-bg) 82%, transparent);
+    backdrop-filter:blur(2px); display:grid; place-items:center; padding:18px; z-index:5; }
+  .sheet { background:var(--popup-bg); border:1px solid var(--popup-border); border-radius:11px;
+    box-shadow:0 10px 30px var(--popup-shadow); padding:15px; display:flex; flex-direction:column; gap:11px; width:100%; }
+  .sheet h3 { margin:0; font-size:13.5px; } .sheet p { margin:0; font-size:12px; color:var(--muted); line-height:1.5; }
+
+  /* status / progress */
+  .status { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); min-height:16px; }
+  .status .dot { width:7px; height:7px; border-radius:50%; background:var(--faint); flex:none; }
+  .status.busy .dot { background:var(--accent); animation:pulse 1s infinite; }
+  .status.done .dot { background:var(--good); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .prog { height:6px; border-radius:3px; background:var(--track); overflow:hidden; }
+  .prog > i { display:block; height:100%; width:0; background:var(--accent); border-radius:3px; transition:width .18s linear; }
+  .foot { display:flex; justify-content:space-between; align-items:center; padding:9px 14px;
+    border-top:1px solid var(--line); font-size:10.5px; color:var(--faint); }
+  .foot a { color:var(--muted); cursor:pointer; text-decoration:none; }
+  .foot a:hover { text-decoration:underline; }
+
+  /* switcher */
+  .switcher { position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:4px; background:var(--sw-bg); color:var(--sw-ink);
+    border-radius:999px; padding:5px 6px; box-shadow:0 8px 24px rgba(0,0,0,.28); z-index:50; }
+  .switcher button { width:30px; height:30px; border-radius:50%; border:none; background:transparent;
+    color:var(--sw-ink); font-size:15px; cursor:pointer; display:grid; place-items:center; }
+  .switcher button:hover { background:color-mix(in srgb,var(--sw-ink) 16%, transparent); }
+  .switcher .lbl { font-size:12px; font-weight:600; padding:0 10px; min-width:150px; text-align:center;
+    letter-spacing:.01em; }
+  .switcher .lbl b { opacity:.55; font-weight:600; margin-right:6px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+
+<div class="intro">
+  <h1>Watch Later Manager — popup, three ways</h1>
+  <p>Same job, three structures. Flip with the bar below or <code>←</code>/<code>→</code>. Counts and the CSV are live off 318 fake videos — click the actions to see the confirm &amp; progress flows.</p>
+</div>
+
+<div class="browser">
+  <div class="toolbar">
+    <span class="dots"><i></i><i></i><i></i></span>
+    <span class="omni">youtube.com/playlist?list=WL</span>
+    <span class="ext-btn">🕒</span>
+  </div>
+  <div class="viewport">
+    <div class="ghost-row"></div><div class="ghost-row"></div>
+    <div class="ghost-row"></div><div class="ghost-row"></div>
+  </div>
+  <div class="anchor"><div id="popup-wrap"></div></div>
+</div>
+
+<div class="switcher" role="group" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span class="lbl" id="sw-label"><b>A</b>Action list</span>
+  <button id="next" aria-label="Next variant">→</button>
+</div>
+
+<script>
+const VARIANTS = { A:"Action list", B:"Count-first", C:"Task tabs" };
+const TITLE = "Watch Later";
+
+// ---- fake data ------------------------------------------------------------
+const WORDS = ["Deep dive","How I built","The truth about","Live","Full guide","Explained",
+  "Rethinking","A tour of","Why","Lecture","Tutorial","In practice","Postmortem","Notes on"];
+const TOPICS = ["WebGL fluids","MoE inference","the CNC spindle","Fourier volumes","checkers AI",
+  "ham radio","Rust macros","the ESP32","Meshtastic","raymarching","a tiny Lisp","solar imaging"];
+function makeVideos(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    const r=Math.random();
+    // ~55% never started, rest spread across progress, a chunk near-finished
+    let pct = r<0.55 ? 0 : (r<0.7 ? Math.floor(Math.random()*40) : Math.floor(35+Math.random()*66));
+    if(pct>100)pct=100;
+    out.push({ id:Math.random().toString(36).slice(2,13),
+      title:`${WORDS[i%WORDS.length]} ${TOPICS[i%TOPICS.length]}`, pct });
+  }
+  return out;
+}
+let VIDEOS = makeVideos(318);
+const total = ()=>VIDEOS.length;
+const watched = t => VIDEOS.filter(v=>v.pct>=t).length;
+
+let state = { variant:"A", threshold:90, busy:false };
+const wrap = document.getElementById("popup-wrap");
+
+// ---- shared shell ---------------------------------------------------------
+function shell(inner){
+  return `<div class="caret"></div><div class="popup">
+    <div class="p-head">
+      <div class="p-mark">🕒</div>
+      <div><div class="p-title">${TITLE}</div><div class="p-sub">youtube.com · Watch Later</div></div>
+    </div>
+    <div class="divide"></div>
+    <div class="p-body">${inner}</div>
+    <div class="foot"><span>${total()} in list</span><a id="reset">↺ reset demo</a></div>
+  </div>`;
+}
+function statusEl(){ return `<div class="prog" id="prog" hidden><i></i></div>
+  <div class="status" id="status"><span class="dot"></span><span id="status-txt">Ready</span></div>`; }
+
+// ---- render per variant ---------------------------------------------------
+function render(){
+  const t=state.threshold, w=watched(t);
+  if(state.variant==="A") wrap.innerHTML = shell(`
+    <label class="field"><span class="field-label">Consider watched at</span>
+      <div class="thresh-row"><input type="number" id="th" min="1" max="100" value="${t}"><span class="unit">% or more played</span></div>
+    </label>
+    <button class="btn btn-primary" data-act="watched"><span>Remove watched</span><span class="cnt">${w}</span></button>
+    <button class="btn btn-ghost" data-act="export">Export CSV<span class="cnt">${total()}</span></button>
+    <button class="btn btn-danger" data-act="all">Remove all</button>
+    <div id="confirm-slot"></div>
+    ${statusEl()}`);
+
+  if(state.variant==="B") wrap.innerHTML = shell(`
+    <div class="tiles">
+      <div class="tile"><div class="k">In list</div><div class="v tabnum">${total()}</div></div>
+      <div class="tile hot"><div class="k">Watched ≥ ${t}%</div><div class="v tabnum">${w}</div></div>
+    </div>
+    <label class="field"><span class="field-label">Threshold · ${t}%</span>
+      <input type="range" id="th" min="50" max="100" value="${t}"></label>
+    <button class="btn btn-primary" data-act="watched"${w?'':' disabled'}><span>Remove ${w} watched</span></button>
+    <div class="row">
+      <button class="btn btn-ghost btn-sm" data-act="export">Export CSV</button>
+      <button class="btn btn-sm" style="color:var(--danger)" data-act="all">Remove all…</button>
+    </div>
+    ${statusEl()}`);
+
+  if(state.variant==="C"){
+    const task = state.task || "clean";
+    let panel="";
+    if(task==="clean") panel=`
+      <label class="field"><span class="field-label">Consider watched at</span>
+        <div class="thresh-row"><input type="number" id="th" min="1" max="100" value="${t}"><span class="unit">% played</span></div></label>
+      <p class="task-note"><b>${w}</b> of ${total()} videos are watched ${t}%+ and will be removed. The rest stay.</p>
+      <button class="btn btn-primary" data-act="watched"><span>Remove ${w} watched</span></button>`;
+    else if(task==="export") panel=`
+      <p class="task-note">Exports the <b>whole</b> list (played or not) as CSV — url + title.</p>
+      <div class="csv-prev">url,title\nhttps://youtu.be/…,${(VIDEOS[0]||{}).title||"…"}\nhttps://youtu.be/…,${(VIDEOS[1]||{}).title||"…"}</div>
+      <button class="btn btn-primary" data-act="export"><span>Export ${total()} rows</span></button>`;
+    else panel=`
+      <div class="danger-box"><p class="task-note" style="color:var(--ink)">This removes <b>all ${total()}</b> videos from Watch Later. Can't be undone.</p></div>
+      <label class="field"><span class="field-label">Type DELETE to confirm</span>
+        <input type="text" id="wipe" placeholder="DELETE" autocomplete="off"></label>
+      <button class="btn btn-danger-solid" data-act="all" id="wipe-btn" disabled>Remove all</button>`;
+    wrap.innerHTML = shell(`
+      <div class="seg" role="tablist">
+        <button role="tab" aria-selected="${task==='clean'}" data-task="clean">Clean up</button>
+        <button role="tab" aria-selected="${task==='export'}" data-task="export">Export</button>
+        <button role="tab" aria-selected="${task==='wipe'}" data-task="wipe">Wipe</button>
+      </div>${panel}${statusEl()}`);
+  }
+  wire();
+}
+
+// ---- interactions ---------------------------------------------------------
+function wire(){
+  const th=document.getElementById("th");
+  if(th) th.addEventListener("input",e=>{
+    let v=parseInt(e.target.value||"0",10); if(isNaN(v))return;
+    v=Math.max(1,Math.min(100,v)); state.threshold=v;
+    // range/number: re-render to update counts (keep focus for range)
+    const wasRange=e.target.type==="range"; render();
+    if(wasRange){ const nn=document.getElementById("th"); nn&&nn.focus(); }
+  });
+  document.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{ state.task=b.dataset.task; render(); }));
+  const wipe=document.getElementById("wipe");
+  if(wipe) wipe.addEventListener("input",e=>{ document.getElementById("wipe-btn").disabled = e.target.value.trim()!=="DELETE"; });
+  document.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>act(b.dataset.act)));
+  const reset=document.getElementById("reset");
+  if(reset) reset.addEventListener("click",()=>{ VIDEOS=makeVideos(318); state.busy=false; render(); });
+}
+
+function setStatus(txt,cls){ const s=document.getElementById("status"); if(!s)return;
+  s.className="status "+(cls||""); document.getElementById("status-txt").textContent=txt; }
+
+function runBulk(targets, verb, done){
+  if(!targets.length){ setStatus("Nothing to remove.","done"); return; }
+  state.busy=true;
+  document.querySelectorAll(".btn").forEach(b=>b.disabled=true);
+  const prog=document.getElementById("prog"), bar=prog.querySelector("i");
+  prog.hidden=false; let i=0;
+  const step=()=>{
+    i++; bar.style.width=Math.round(i/targets.length*100)+"%";
+    setStatus(`${verb} ${i}/${targets.length}…`,"busy");
+    if(i<targets.length){ setTimeout(step, Math.max(14, 420/targets.length)); }
+    else { const ids=new Set(targets.map(v=>v.id)); VIDEOS=VIDEOS.filter(v=>!ids.has(v.id));
+      state.busy=false; done&&done(); render();
+      setStatus(`Removed ${targets.length} video${targets.length>1?"s":""}.`,"done"); }
+  };
+  setTimeout(step,120);
+}
+
+function act(a){
+  if(state.busy) return;
+  if(a==="export") return exportCsv();
+  if(a==="watched") return runBulk(VIDEOS.filter(v=>v.pct>=state.threshold), "Removing");
+  if(a==="all"){
+    if(state.variant==="C") return runBulk([...VIDEOS], "Removing"); // guarded by type-to-confirm
+    return confirmAll();
+  }
+}
+
+function confirmAll(){
+  if(state.variant==="A"){
+    const slot=document.getElementById("confirm-slot");
+    slot.innerHTML=`<div class="confirm">
+      <p><b>Delete all ${total()} videos?</b> This clears your entire Watch Later list and can't be undone.</p>
+      <div class="row"><button class="btn btn-ghost btn-sm" id="c-no">Cancel</button>
+      <button class="btn btn-danger-solid btn-sm" id="c-yes">Delete all</button></div></div>`;
+    document.getElementById("c-no").onclick=()=>slot.innerHTML="";
+    document.getElementById("c-yes").onclick=()=>{ slot.innerHTML=""; runBulk([...VIDEOS],"Removing"); };
+  } else { // B — overlay sheet
+    const pop=document.querySelector(".popup");
+    const ov=document.createElement("div"); ov.className="overlay";
+    ov.innerHTML=`<div class="sheet"><h3>Remove all ${total()} videos?</h3>
+      <p>Your entire Watch Later list will be cleared. This can't be undone.</p>
+      <div class="row"><button class="btn btn-ghost btn-sm" id="c-no">Cancel</button>
+      <button class="btn btn-danger-solid btn-sm" id="c-yes">Remove all</button></div></div>`;
+    pop.appendChild(ov);
+    ov.querySelector("#c-no").onclick=()=>ov.remove();
+    ov.querySelector("#c-yes").onclick=()=>{ ov.remove(); runBulk([...VIDEOS],"Removing"); };
+  }
+}
+
+function exportCsv(){
+  const esc=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  const rows=[["url","title"],...VIDEOS.map(v=>[`https://www.youtube.com/watch?v=${v.id}`,esc(v.title)])];
+  const csv=rows.map(r=>r.join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`watch-later-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus(`Exported ${total()} rows to CSV.`,"done");
+}
+
+// ---- switcher -------------------------------------------------------------
+const keys=Object.keys(VARIANTS);
+function setVariant(v,push){ if(!VARIANTS[v])v="A"; state.variant=v; state.task="clean";
+  document.getElementById("sw-label").innerHTML=`<b>${v}</b>${VARIANTS[v]}`;
+  const u=new URL(location); u.searchParams.set("variant",v); history.replaceState({},"",u); render(); }
+function cycle(d){ const i=keys.indexOf(state.variant); setVariant(keys[(i+d+keys.length)%keys.length]); }
+document.getElementById("prev").onclick=()=>cycle(-1);
+document.getElementById("next").onclick=()=>cycle(1);
+addEventListener("keydown",e=>{
+  const t=e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||e.target.isContentEditable)return;
+  if(e.key==="ArrowLeft")cycle(-1); if(e.key==="ArrowRight")cycle(1);
+});
+setVariant(new URL(location).searchParams.get("variant")||"A");
+</script>
